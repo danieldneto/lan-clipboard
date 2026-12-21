@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAN Clipboard — Área de Transferência Web</title>
+    <style>
+        :root {
+            --bg: #0b0f17;
+            --bg-elevated: #111827;
+            --bg-surface: #161f30;
+            --bg-input: #0d1320;
+            --border: rgba(148, 163, 184, 0.14);
+            --border-strong: rgba(148, 163, 184, 0.28);
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --text-dim: #64748b;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --accent-glow: rgba(59, 130, 246, 0.25);
+            --success: #10b981;
+            --success-hover: #059669;
+            --danger: #ef4444;
+            --danger-soft: rgba(239, 68, 68, 0.12);
+            --warning: #f59e0b;
+            --radius: 14px;
+            --radius-sm: 10px;
+            --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+            --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background:
+                radial-gradient(circle at 15% 0%, rgba(59, 130, 246, 0.14), transparent 40%),
+                radial-gradient(circle at 85% 10%, rgba(16, 185, 129, 0.10), transparent 35%),
+                var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.5;
+            padding: 28px 16px 48px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 860px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent), #6366f1);
+            display: grid;
+            place-items: center;
+            box-shadow: 0 8px 24px rgba(59, 130, 246, 0.35);
+            flex-shrink: 0;
+        }
+
+        .brand h1 {
+            font-size: 1.35rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .brand p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .header-meta {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 12px;
+            border-radius: 999px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .pill-url {
+            cursor: pointer;
+            font-family: var(--font-mono);
+            color: var(--text);
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .pill-url:hover {
+            border-color: var(--accent);
+            background: var(--bg-surface);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+        }
+
+        .status-dot.offline {
+            background: var(--danger);
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+        }
+
+        /* Main Card */
+        .card {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        .card-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.015);
+        }
+
+        .meta-stats {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .meta-stats span {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .toolbar-toggles {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toggle-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .toggle-btn:hover {
+            color: var(--text);
+            border-color: var(--border-strong);
+        }
+
+        .toggle-btn.active {
+            color: #93c5fd;
+            border-color: rgba(59, 130, 246, 0.45);
+            background: rgba(59, 130, 246, 0.12);
+        }
+
+        .editor-wrap {
+            position: relative;
+            padding: 16px 18px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 290px;
+            padding: 16px;
+            background: var(--bg-input);
+            color: #e2e8f0;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            resize: vertical;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        textarea.sans-mode {
+            font-family: var(--font-sans);
+            font-size: 1rem;
+        }
+
+        textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        textarea::placeholder {
+            color: var(--text-dim);
+        }
+
+        .unsaved-banner {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 10px;
+            padding: 9px 12px;
+            border-radius: 8px;
+            background: rgba(245, 158, 11, 0.12);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            color: #fcd34d;
+            font-size: 0.82rem;
+        }
+
+        .unsaved-banner.visible {
+            display: flex;
+        }
+
+        /* Action Bar */
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 18px 18px;
+            border-top: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        .actions-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-radius: var(--radius-sm);
+            border: 1px solid transparent;
+            font-family: var(--font-sans);
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease, opacity 0.15s;
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 6px 18px rgba(59, 130, 246, 0.28);
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: #fff;
+            box-shadow: 0 6px 18px rgba(16, 185, 129, 0.22);
+        }
+
+        .btn-success:hover {
+            background: var(--success-hover);
+        }
+
+        .btn-secondary {
+            background: var(--bg-surface);
+            color: var(--text);
+            border-color: var(--border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--border-strong);
+            background: #1d283d;
+        }
+
+        .btn-danger {
+            background: transparent;
+            color: #fca5a5;
+            border-color: rgba(239, 68, 68, 0.25);
+        }
+
+        .btn-danger:hover {
+            background: var(--danger-soft);
+            border-color: rgba(239, 68, 68, 0.45);
+        }
+
+        .kbd {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.16);
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        /* History Card */
+        .history-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .history-header h2 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .badge {
+            font-size: 0.72rem;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: var(--bg-surface);
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+        }
+
+        .history-list {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .history-empty {
+            padding: 24px 18px;
+            text-align: center;
+            color: var(--text-dim);
+            font-size: 0.875rem;
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 12px 18px;
+            border-bottom: 1px solid var(--border);
+            transition: background 0.15s;
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .history-item:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .history-content {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .history-preview {
+            font-family: var(--font-mono);
+            font-size: 0.84rem;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .history-meta {
+            font-size: 0.74rem;
+            color: var(--text-dim);
+            margin-top: 2px;
+        }
+
+        .history-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .btn-mini {
+            padding: 6px 10px;
+            font-size: 0.76rem;
+            border-radius: 7px;
+        }
+
+        /* Toast */
+        .toast-container {
+            position: fixed;
+            bottom: 22px;
+            right: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        .toast {
+            background: var(--bg-surface);
+            color: var(--text);
+            border: 1px solid var(--border-strong);
+            border-radius: 10px;
+            padding: 11px 16px;
+            font-size: 0.86rem;
+            font-weight: 500;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            animation: slideIn 0.2s ease-out;
+        }
+
+        .toast.success { border-left: 3px solid var(--success); }
+        .toast.error { border-left: 3px solid var(--danger); }
+        .toast.info { border-left: 3px solid var(--accent); }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .footer {
+            text-align: center;
+            color: var(--text-dim);
+            font-size: 0.78rem;
+            margin-top: 4px;
+        }
+
+        @media (max-width: 640px) {
+            body { padding: 18px 12px 36px; }
+            .actions { flex-direction: column; align-items: stretch; }
+            .actions-group { width: 100%; }
+            .actions-group .btn { flex: 1; }
+            .kbd { display: none; }
+            .toast-container { left: 12px; right: 12px; bottom: 14px; }
+        }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <header class="header">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+                        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1>LAN Clipboard</h1>
+                    <p>Área de transferência compartilhada na rede local</p>
+                </div>
+            </div>
+
+            <div class="header-meta">
+                <div class="pill" title="Status da conexão com o servidor">
+                    <span id="statusDot" class="status-dot"></span>
+                    <span id="connectionLabel">Conectado</span>
+                </div>
+                <button id="lanUrlBtn" class="pill pill-url" type="button" title="Clique para copiar o endereço de acesso na rede">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                    </svg>
+                    <span id="lanUrlText">Carregando IP...</span>
+                </button>
+            </div>
+        </header>
+
+        <section class="card">
+            <div class="card-toolbar">
+                <div class="meta-stats">
+                    <span id="charCount">0 caracteres</span>
+                    <span>•</span>
+                    <span id="lineCount">0 linhas</span>
+                    <span>•</span>
+                    <span id="lastUpdated">Ainda não salvo</span>
+                </div>
+
+                <div class="toolbar-toggles">
+                    <button id="fontToggleBtn" class="toggle-btn active" type="button" title="Alternar fonte monoespaçada">
+                        Mono
+                    </button>
+                    <button id="autoSyncBtn" class="toggle-btn active" type="button" title="Sincronizar automaticamente quando outro dispositivo salvar">
+                        Auto-Sync: ON
+                    </button>
+                </div>
+            </div>
+
+            <div class="editor-wrap">
+                <textarea
+                    id="clipboard"
+                    spellcheck="false"
+                    placeholder="Cole aqui um comando, link, código ou texto para compartilhar com outros dispositivos da rede..."
+                ></textarea>
+
+                <div id="remoteUpdateBanner" class="unsaved-banner">
+                    <span>Outro dispositivo atualizou o texto na rede enquanto você editava.</span>
+                    <button id="applyRemoteBtn" class="btn btn-secondary btn-mini" type="button">Carregar novo texto</button>
+                </div>
+            </div>
+
+            <div class="actions">
+                <div class="actions-group">
+                    <button id="saveBtn" class="btn btn-primary" type="button">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                            <polyline points="7 3 7 8 15 8"></polyline>
+                        </svg>
+                        Salvar na Rede
+                        <span class="kbd">Ctrl+Enter</span>
+                    </button>
+
+                    <button id="copyBtn" class="btn btn-success" type="button">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                        Copiar
+                    </button>
+
+                    <button id="pasteBtn" class="btn btn-secondary" type="button">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                            <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+                        </svg>
+                        Colar
+                    </button>
+                </div>
+
+                <div class="actions-group">
+                    <button id="reloadBtn" class="btn btn-secondary" type="button" title="Recarregar texto da rede">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="23 4 23 10 17 10"></polyline>
+                            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                        </svg>
+                        Recarregar
+                    </button>
+
+                    <button id="clearBtn" class="btn btn-danger" type="button" title="Limpar texto salvo na rede">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                            <path d="M10 11v6"></path>
+                            <path d="M14 11v6"></path>
+                        </svg>
+                        Limpar
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="history-header">
+                <h2>
+                    Histórico Recente
+                    <span id="historyCount" class="badge">0</span>
+                </h2>
+                <span style="font-size: 0.78rem; color: var(--text-dim);">Armazenado apenas em memória</span>
+            </div>
+            <div id="historyList" class="history-list">
+                <div class="history-empty">Nenhum item anterior ainda. Quando você salvar novos textos, os anteriores aparecerão aqui.</div>
+            </div>
+        </section>
+
+        <footer class="footer">
+            Dica: pressione <strong>Ctrl + Enter</strong> (ou <strong>Cmd + Enter</strong>) para salvar rapidamente na rede.
+        </footer>
+    </main>
+
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+    <script>
+        const clipboardEl = document.getElementById('clipboard');
+        const charCountEl = document.getElementById('charCount');
+        const lineCountEl = document.getElementById('lineCount');
+        const lastUpdatedEl = document.getElementById('lastUpdated');
+        const statusDotEl = document.getElementById('statusDot');
+        const connectionLabelEl = document.getElementById('connectionLabel');
+        const lanUrlBtn = document.getElementById('lanUrlBtn');
+        const lanUrlTextEl = document.getElementById('lanUrlText');
+        const historyListEl = document.getElementById('historyList');
+        const historyCountEl = document.getElementById('historyCount');
+        const remoteUpdateBanner = document.getElementById('remoteUpdateBanner');
+        const autoSyncBtn = document.getElementById('autoSyncBtn');
+        const fontToggleBtn = document.getElementById('fontToggleBtn');
+        const toastContainer = document.getElementById('toastContainer');
+
+        let currentVersion = -1;
+        let lastServerText = '';
+        let autoSyncEnabled = true;
+        let lanUrl = window.location.origin;
+
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            toastContainer.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 2600);
+        }
+
+        function setOnline(online) {
+            statusDotEl.classList.toggle('offline', !online);
+            connectionLabelEl.textContent = online ? 'Conectado' : 'Sem conexão';
+        }
+
+        function updateCounters() {
+            const val = clipboardEl.value;
+            const chars = val.length;
+            const lines = val.length === 0 ? 0 : val.split('\n').length;
+            charCountEl.textContent = `${chars} ${chars === 1 ? 'caractere' : 'caracteres'}`;
+            lineCountEl.textContent = `${lines} ${lines === 1 ? 'linha' : 'linhas'}`;
+        }
+
+        function formatTime(isoString) {
+            if (!isoString) return 'Ainda não salvo';
+            const date = new Date(isoString);
+            if (Number.isNaN(date.getTime())) return 'Salvo';
+            return `Atualizado às ${date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+        }
+
+        async function copyString(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                } catch (_) {
+                    // Continua para o fallback
+                }
+            }
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            temp.style.position = 'fixed';
+            temp.style.opacity = '0';
+            document.body.appendChild(temp);
+            temp.focus();
+            temp.select();
+            let ok = false;
+            try {
+                ok = document.execCommand('copy');
+            } catch (_) {
+                ok = false;
+            }
+            temp.remove();
+            return ok;
+        }
+
+        function renderHistory(history) {
+            historyCountEl.textContent = String(history.length);
+            historyListEl.innerHTML = '';
+
+            if (!history.length) {
+                const empty = document.createElement('div');
+                empty.className = 'history-empty';
+                empty.textContent = 'Nenhum item anterior ainda. Quando você salvar novos textos, os anteriores aparecerão aqui.';
+                historyListEl.appendChild(empty);
+                return;
+            }
+
+            history.forEach((item) => {
+                const row = document.createElement('div');
+                row.className = 'history-item';
+
+                const content = document.createElement('div');
+                content.className = 'history-content';
+
+                const preview = document.createElement('div');
+                preview.className = 'history-preview';
+                preview.textContent = item.text.replace(/\s+/g, ' ').trim() || '(texto vazio)';
+
+                const meta = document.createElement('div');
+                meta.className = 'history-meta';
+                const time = item.saved_at
+                    ? new Date(item.saved_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+                    : '';
+                meta.textContent = `${item.length} caracteres${time ? ` • ${time}` : ''}${item.author ? ` • ${item.author}` : ''}`;
+
+                content.appendChild(preview);
+                content.appendChild(meta);
+
+                const actions = document.createElement('div');
+                actions.className = 'history-actions';
+
+                const copyItemBtn = document.createElement('button');
+                copyItemBtn.type = 'button';
+                copyItemBtn.className = 'btn btn-secondary btn-mini';
+                copyItemBtn.textContent = 'Copiar';
+                copyItemBtn.addEventListener('click', async () => {
+                    const ok = await copyString(item.text);
+                    showToast(ok ? 'Item copiado!' : 'Não foi possível copiar.', ok ? 'success' : 'error');
+                });
+
+                const restoreBtn = document.createElement('button');
+                restoreBtn.type = 'button';
+                restoreBtn.className = 'btn btn-secondary btn-mini';
+                restoreBtn.textContent = 'Restaurar';
+                restoreBtn.addEventListener('click', () => {
+                    clipboardEl.value = item.text;
+                    updateCounters();
+                    saveText();
+                });
+
+                actions.appendChild(copyItemBtn);
+                actions.appendChild(restoreBtn);
+
+                row.appendChild(content);
+                row.appendChild(actions);
+                historyListEl.appendChild(row);
+            });
+        }
+
+        function applyServerState(state, { forceEditor = false } = {}) {
+            const hasLocalEdits = clipboardEl.value !== lastServerText;
+            const versionChanged = state.version !== currentVersion;
+
+            currentVersion = state.version;
+            lastServerText = state.text;
+            lastUpdatedEl.textContent = formatTime(state.updated_at);
+            renderHistory(state.history || []);
+
+            if (forceEditor || !hasLocalEdits) {
+                clipboardEl.value = state.text;
+                updateCounters();
+                remoteUpdateBanner.classList.remove('visible');
+            } else if (versionChanged) {
+                remoteUpdateBanner.classList.add('visible');
+            }
+        }
+
+        async function loadInfo() {
+            try {
+                const res = await fetch('/api/info');
+                if (!res.ok) return;
+                const info = await res.json();
+                lanUrl = info.lan_url || window.location.origin;
+                lanUrlTextEl.textContent = lanUrl;
+            } catch (_) {
+                lanUrlTextEl.textContent = window.location.origin;
+            }
+        }
+
+        async function loadState({ silent = false, forceEditor = false } = {}) {
+            try {
+                const res = await fetch('/api/clipboard', { cache: 'no-store' });
+                if (!res.ok) throw new Error('Falha ao carregar');
+                const state = await res.json();
+                setOnline(true);
+
+                const updatedFromOutside = !silent && state.version !== currentVersion && currentVersion !== -1;
+                applyServerState(state, { forceEditor });
+                if (!silent) {
+                    showToast('Texto sincronizado da rede!', 'info');
+                } else if (updatedFromOutside && clipboardEl.value === state.text) {
+                    showToast('Novo texto recebido da rede.', 'info');
+                }
+            } catch (_) {
+                setOnline(false);
+                if (!silent) showToast('Erro ao conectar ao servidor.', 'error');
+            }
+        }
+
+        async function saveText() {
+            const text = clipboardEl.value;
+            try {
+                const res = await fetch('/api/clipboard', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text }),
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    showToast(data.error || 'Erro ao salvar texto.', 'error');
+                    return;
+                }
+                setOnline(true);
+                applyServerState(data, { forceEditor: true });
+                showToast('Salvo na rede com sucesso!', 'success');
+            } catch (_) {
+                setOnline(false);
+                showToast('Erro ao salvar na rede.', 'error');
+            }
+        }
+
+        async function clearText() {
+            if (!clipboardEl.value && !lastServerText) {
+                showToast('A área de transferência já está vazia.', 'info');
+                return;
+            }
+            try {
+                const res = await fetch('/api/clipboard', { method: 'DELETE' });
+                if (!res.ok) throw new Error('Falha ao limpar');
+                const state = await res.json();
+                setOnline(true);
+                applyServerState(state, { forceEditor: true });
+                showToast('Área de transferência limpa.', 'info');
+            } catch (_) {
+                setOnline(false);
+                showToast('Erro ao limpar.', 'error');
+            }
+        }
+
+        // Eventos
+        clipboardEl.addEventListener('input', updateCounters);
+
+        clipboardEl.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                saveText();
+            }
+        });
+
+        document.getElementById('saveBtn').addEventListener('click', saveText);
+        document.getElementById('reloadBtn').addEventListener('click', () => loadState({ silent: false, forceEditor: true }));
+        document.getElementById('clearBtn').addEventListener('click', clearText);
+        document.getElementById('applyRemoteBtn').addEventListener('click', () => loadState({ silent: false, forceEditor: true }));
+
+        document.getElementById('copyBtn').addEventListener('click', async () => {
+            if (!clipboardEl.value) {
+                showToast('Não há texto para copiar.', 'info');
+                return;
+            }
+            const ok = await copyString(clipboardEl.value);
+            showToast(ok ? 'Copiado para sua área de transferência!' : 'Não foi possível copiar.', ok ? 'success' : 'error');
+        });
+
+        document.getElementById('pasteBtn').addEventListener('click', async () => {
+            if (!navigator.clipboard || !navigator.clipboard.readText) {
+                showToast('Use Ctrl+V / Cmd+V no campo de texto (bloqueado pelo navegador em HTTP).', 'info');
+                clipboardEl.focus();
+                return;
+            }
+            try {
+                const text = await navigator.clipboard.readText();
+                clipboardEl.value = text;
+                updateCounters();
+                showToast('Texto colado! Clique em Salvar para enviar à rede.', 'info');
+            } catch (_) {
+                showToast('Permissão negada. Use Ctrl+V / Cmd+V diretamente no campo.', 'info');
+                clipboardEl.focus();
+            }
+        });
+
+        lanUrlBtn.addEventListener('click', async () => {
+            const ok = await copyString(lanUrl);
+            showToast(ok ? `Endereço copiado: ${lanUrl}` : 'Não foi possível copiar o endereço.', ok ? 'success' : 'error');
+        });
+
+        autoSyncBtn.addEventListener('click', () => {
+            autoSyncEnabled = !autoSyncEnabled;
+            autoSyncBtn.classList.toggle('active', autoSyncEnabled);
+            autoSyncBtn.textContent = `Auto-Sync: ${autoSyncEnabled ? 'ON' : 'OFF'}`;
+            showToast(autoSyncEnabled ? 'Sincronização automática ativada.' : 'Sincronização automática pausada.', 'info');
+        });
+
+        fontToggleBtn.addEventListener('click', () => {
+            const isSans = clipboardEl.classList.toggle('sans-mode');
+            fontToggleBtn.classList.toggle('active', !isSans);
+            fontToggleBtn.textContent = isSans ? 'Sans' : 'Mono';
+        });
+
+        // Inicialização
+        loadInfo();
+        loadState({ silent: true, forceEditor: true });
+
+        // Polling leve a cada 2.5s quando Auto-Sync estiver ativo e aba visível
+        setInterval(() => {
+            if (autoSyncEnabled && !document.hidden) {
+                loadState({ silent: true, forceEditor: false });
+            }
+        }, 2500);
+    </script>
+</body>
+</html>
